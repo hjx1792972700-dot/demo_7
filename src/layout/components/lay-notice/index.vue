@@ -3,8 +3,9 @@ import { ref, computed } from "vue";
 import { noticesData, TabItem } from "./data";
 import NoticeList from "./components/NoticeList.vue";
 import BellIcon from "~icons/ep/bell";
-import ArrowRight from "~icons/ep/arrow-right-bold";
+import ArrowRight from "~icons/ep/arrow-right";
 
+const visible = ref(false);
 const notices = ref(noticesData);
 const activeKey = ref(noticesData[0]?.key);
 
@@ -24,68 +25,81 @@ const getUnreadCount = (tab: TabItem) => {
 
 const handleViewAll = () => {
   console.log("查看全部消息");
+  visible.value = false;
 };
 </script>
 
 <template>
-  <el-dropdown trigger="click" placement="bottom-end">
-    <span
-      :class="[
-        'dropdown-badge',
-        'navbar-bg-hover',
-        'select-none',
-        unreadTotal !== 0 && 'mr-[10px]'
-      ]"
-    >
-      <el-badge :value="unreadTotal === 0 ? '' : unreadTotal" :max="99" is-dot>
-        <span class="header-notice-icon">
-          <IconifyIconOffline :icon="BellIcon" />
-        </span>
-      </el-badge>
-    </span>
-    <template #dropdown>
-      <el-dropdown-menu class="notice-dropdown-menu">
-        <el-tabs
-          v-model="activeKey"
-          :stretch="true"
-          class="dropdown-tabs"
-          :style="{ width: notices.length === 0 ? '200px' : '330px' }"
-        >
-          <el-empty
-            v-if="notices.length === 0"
-            description="暂无消息"
-            :image-size="60"
-          />
-          <span v-else>
-            <template v-for="item in notices" :key="item.key">
-              <el-tab-pane :name="`${item.key}`">
-                <template #label>
-                  <span class="tab-label">
-                    {{ item.name }}
-                    <span
-                      v-if="getUnreadCount(item) > 0"
-                      class="tab-unread-dot"
-                    >
-                      {{ getUnreadCount(item) }}
-                    </span>
-                  </span>
-                </template>
-                <el-scrollbar max-height="330px">
-                  <div class="noticeList-container">
-                    <NoticeList :list="item.list" :emptyText="item.emptyText" />
-                  </div>
-                </el-scrollbar>
-              </el-tab-pane>
-            </template>
+  <el-popover
+    v-model:visible="visible"
+    placement="bottom-end"
+    :width="330"
+    trigger="click"
+    :hide-after="0"
+    popper-class="notice-popper"
+  >
+    <template #reference>
+      <span
+        :class="[
+          'dropdown-badge',
+          'navbar-bg-hover',
+          'select-none',
+          unreadTotal !== 0 && 'mr-[10px]'
+        ]"
+      >
+        <el-badge :value="unreadTotal" :max="99" :hidden="unreadTotal === 0">
+          <span class="header-notice-icon">
+            <IconifyIconOffline :icon="BellIcon" />
           </span>
-        </el-tabs>
-        <div class="notice-footer" @click="handleViewAll">
-          <span>查看全部</span>
-          <IconifyIconOffline :icon="ArrowRight" class="arrow-right-icon" />
-        </div>
-      </el-dropdown-menu>
+        </el-badge>
+      </span>
     </template>
-  </el-dropdown>
+
+    <div class="notice-content">
+      <el-tabs
+        v-model="activeKey"
+        stretch
+        class="notice-tabs"
+      >
+        <el-empty
+          v-if="notices.length === 0"
+          description="暂无消息"
+          :image-size="60"
+          class="notice-empty"
+        />
+        <template v-else>
+          <el-tab-pane
+            v-for="item in notices"
+            :key="item.key"
+            :name="`${item.key}`"
+          >
+            <template #label>
+              <span class="tab-label">
+                {{ item.name }}
+                <el-badge
+                  v-if="getUnreadCount(item) > 0"
+                  :value="getUnreadCount(item)"
+                  :max="99"
+                  class="tab-badge"
+                />
+              </span>
+            </template>
+            <div class="tab-content-wrapper">
+              <el-scrollbar max-height="330px">
+                <div class="notice-list-container">
+                  <NoticeList :list="item.list" :emptyText="item.emptyText" />
+                </div>
+              </el-scrollbar>
+            </div>
+          </el-tab-pane>
+        </template>
+      </el-tabs>
+      <div class="notice-footer" @click="handleViewAll">
+        <span>查看全部</span>
+        <IconifyIconOffline :icon="ArrowRight" class="arrow-right-icon" />
+      </div>
+    </div>
+  </el-popover>
 </template>
 
 <style lang="scss" scoped>
@@ -102,51 +116,52 @@ const handleViewAll = () => {
   }
 }
 
-.notice-dropdown-menu {
+.notice-content {
   padding: 0;
+  margin: -12px -16px;
 }
 
-.dropdown-tabs {
-  .noticeList-container {
-    padding: 15px 24px 0;
-  }
+.notice-empty {
+  padding: 20px;
+}
 
+.notice-tabs {
   :deep(.el-tabs__header) {
     margin: 0;
+    padding: 0 12px;
   }
 
   :deep(.el-tabs__nav-wrap)::after {
     height: 1px;
   }
 
-  :deep(.el-tabs__nav-wrap) {
-    padding: 0 36px;
-  }
-
   :deep(.el-tabs__item) {
     height: 48px;
     line-height: 48px;
+    padding: 0 16px;
   }
 
   .tab-label {
-    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 4px;
 
-    .tab-unread-dot {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 16px;
-      height: 16px;
-      padding: 0 4px;
-      font-size: 11px;
-      color: #fff;
-      background-color: #f56c6c;
-      border-radius: 8px;
+    .tab-badge {
+      :deep(.el-badge__content) {
+        transform: scale(0.8) translateX(50%);
+      }
     }
   }
+
+  .tab-content-wrapper {
+    min-height: 350px;
+    height: 350px;
+    overflow: hidden;
+  }
+}
+
+.notice-list-container {
+  padding: 15px 24px 0;
 }
 
 .notice-footer {
@@ -155,18 +170,25 @@ const handleViewAll = () => {
   justify-content: center;
   height: 44px;
   font-size: 14px;
-  color: #606266;
-  border-top: 1px solid #e4e7ed;
+  color: var(--el-text-color-regular);
+  border-top: 1px solid var(--el-border-color-light);
   cursor: pointer;
   transition: color 0.3s;
+  margin: 0 -16px -12px;
 
   &:hover {
-    color: #409eff;
+    color: var(--el-color-primary);
   }
 
   .arrow-right-icon {
     margin-left: 4px;
     font-size: 12px;
   }
+}
+</style>
+
+<style lang="scss">
+.notice-popper {
+  padding: 12px 16px;
 }
 </style>
