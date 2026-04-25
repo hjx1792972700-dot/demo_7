@@ -49,7 +49,15 @@ function hoverDescription(event, description) {
 
 <template>
   <div
-    class="notice-container border-0 border-b-[1px] border-solid border-[#f0f0f0] dark:border-[#303030]"
+    :class="[
+      'notice-container',
+      'border-0',
+      'border-b-[1px]',
+      'border-solid',
+      'border-[#f0f0f0]',
+      'dark:border-[#303030]',
+      !noticeItem.isRead && 'notice-unread'
+    ]"
   >
     <el-avatar
       v-if="noticeItem.avatar"
@@ -72,6 +80,10 @@ function hoverDescription(event, description) {
             class="notice-title-content"
             @mouseover="hoverTitle"
           >
+            <span
+              v-if="!noticeItem.isRead"
+              class="unread-dot"
+            ></span>
             {{ noticeItem.title }}
           </div>
         </el-tooltip>
@@ -118,8 +130,13 @@ function hoverDescription(event, description) {
   align-items: flex-start;
   justify-content: space-between;
   padding: 12px 0;
+  position: relative;
 
   // border-bottom: 1px solid #f0f0f0;
+
+  &.notice-unread {
+    background-color: rgba(64, 158, 255, 0.05);
+  }
 
   .notice-container-avatar {
     margin-right: 16px;
@@ -146,6 +163,17 @@ function hoverDescription(event, description) {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+        display: flex;
+        align-items: center;
+
+        .unread-dot {
+          width: 6px;
+          height: 6px;
+          background-color: #f56c6c;
+          border-radius: 50%;
+          margin-right: 8px;
+          flex-shrink: 0;
+        }
       }
 
       .notice-title-extra {
